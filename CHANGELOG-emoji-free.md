@@ -1,0 +1,22 @@
+# Toadformatter emoji-free changelog
+
+## 1.0.2
+
+- Standardize the capitalization of `EN Subs`, `Forced`, and `EN Forced Subs`.
+- Hide redundant `10bit` and generic `HDR` labels when more specific video labels are present.
+- Show matching file and folder sizes once. Label a folder-only total as `pack` or `folder`.
+- Fall back to the selected track's codec when display tags are missing.
+- Recognize standalone `CC` in English subtitle titles.
+- Keep the release year intact when shortening long titles.
+
+## 1.0.1
+
+- Shows Dolby Vision profiles such as `DV P5`, `DV P7`, and `DV P8` when media info provides them. Dolby Vision tags without a known profile still show `DV`.
+- This version requires AIOStreams v2.39.0 or later.
+
+## 1.0.0
+
+- Published Toad's Super (Boring) Formatter on AIOStreams Community.
+- Shows the title and year first, with season and episode beside the resolution for TV releases.
+- Shows original-language and English audio side by side when track details are available, including codec, channels, and Atmos or DTS:X. Highlights English subtitles on non-English titles, including forced and SDH/CC tracks.
+- Shows video format, codec, release group, and source at a glance. Usenet ages use compact labels such as `23d`, `1.5y`, and `10y+`.

@@ -4,6 +4,8 @@ A clean, compact formatter for AIOStreams. See the title, video quality, origina
 
 This revision requires **AIOStreams v2.39.0 or later** for Dolby Vision profiles. See the [custom formatter reference](https://aiostreams.org/reference/custom-formatter/).
 
+[Emoji changelog](CHANGELOG.md) · [Emoji-free changelog](CHANGELOG-emoji-free.md)
+
 ## The layout
 
 Title first, details underneath. For shows, season and episode follow the resolution.
@@ -12,7 +14,7 @@ Title first, details underneath. For shows, season and episode follow the resolu
 
 ```text
 🎬 Example Show (2026)
-🔥2160p 🍂 S02 · E03 🎚️ Web T1
+🔥 2160p 🍂 S02 · E03 🎚️ Web T1
 🎥 WEB-DL 📺 DV P7 · HDR10+ 🧬 HEVC
 🎧 JA TrueHD 7.1 · EN TrueHD 5.1
 💬 EN Subs · Forced
@@ -57,7 +59,7 @@ Example Show (2026)
 2160p · S02E03 · Web T1
 WEB-DL · DV P7 · HDR10+ · HEVC
 JA TrueHD 7.1 / EN TrueHD 5.1
-EN subs + forced
+EN Subs + Forced
 20 GiB · 25 Mbps
 GROUP · Prime Video
 [AIO] Example addon
@@ -95,9 +97,9 @@ The source row adds `Uncached` when the service explicitly reports that state. P
 - **EN, JA, etc.** are language codes. Detailed audio shows at most one original-language track and one English track. English originals appear once.
 - **T1, T2, etc.** come from your AIOStreams ranking rules.
 - **IMAX** appears on the video row when both the video and edition metadata report it.
-- **DV P5**, **DV P7**, and **DV P8** show the Dolby Vision profile when media info supplies it. A release tagged Dolby Vision shows **DV** when the profile is unavailable.
+- **DV P5**, **DV P7**, and **DV P8** show the Dolby Vision profile when media info supplies it. A release tagged Dolby Vision shows **DV** when the profile is unavailable. The `10bit` tag is hidden when DV P7, HDR10, or HDR10+ already indicates 10-bit video. A generic `HDR` tag is hidden when `HDR10` or `HDR10+` is present.
 - **EN Subs**, **Forced**, and **SDH/CC** describe reported English subtitle availability. This row is hidden for English originals and when the original language is unknown.
-- Sizes use binary units, such as **GiB**. When folder size is available, it follows the file size: `📦 6.95 GiB / 211 GiB`.
+- Sizes use binary units, such as **GiB**. Different file and folder sizes appear together, as in `📦 6.95 GiB / 211 GiB`. When only the folder total is known, the size is labeled `pack` or `folder`.
 - Both versions show Usenet ages in hours for releases under a day and days through `364d`. At `365d` the label switches to `1y`, then `1.5y` at `545d` and `2y` at `730d`. Releases at least 10 years old show `10y+`.
 - Missing optional details are left out. A missing subtitle row doesn't necessarily mean there are no subtitles.
 
@@ -106,7 +108,7 @@ Moon scores, container labels, chapters, and runtime are omitted to keep cards c
 <details>
 <summary>More about titles, audio, and status handling</summary>
 
-Titles and years prefer the requested movie/show's catalog metadata, falling back to filename-derived values. Punctuation and capitalization are preserved. Titles are limited to 45 characters; a matching year already at the end of the displayed title is not repeated.
+Titles and years prefer the requested movie/show's catalog metadata, falling back to filename-derived values. Punctuation and capitalization are preserved. Titles are shortened after 45 characters. A matching parenthesized release year is displayed once, after the title.
 
 Video codec uses `stream.encode`, which AIOStreams can populate from probed media info or filename parsing. Probed `vc1`, `vc-1`, and `wvc1` normalize to `VC-1`. Missing codec information is omitted; an absent label does not establish playback compatibility. See the [upstream media-info normalization](https://github.com/Viren070/AIOStreams/blob/main/packages/core/src/utils/media-info.ts) and [media-info application](https://github.com/Viren070/AIOStreams/blob/main/packages/core/src/media-info/apply.ts).
 
@@ -114,9 +116,9 @@ Audio selection prefers an eligible default track, then the first matching track
 
 Original audio is identified using original-language metadata or an explicit original-track flag. If both are missing, the formatter does not guess. When detailed tracks are unavailable, a short aggregate audio/language summary is used. Filename-derived language hints can include subtitle-only languages.
 
-Detailed audio includes Atmos or DTS:X when reported on the selected track, for example `🎧 EN TrueHD Atmos 7.1`. Tracks with only the older single audio tag retain their codec display. Release-wide tags are not attributed to individual tracks. Other mixes and codecs are intentionally omitted without an ellipsis.
+Detailed audio includes Atmos or DTS:X when reported on the selected track, for example `🎧 EN TrueHD Atmos 7.1`. If a selected track has no display tags, the formatter falls back to its own codec name. Release-wide tags are not attributed to individual tracks. Other mixes and codecs are intentionally omitted without an ellipsis.
 
-SDH/CC detection recognizes flags, SDH and Closed Caption title phrases, and exact CC titles. Empty optional rows are removed. Other status messages, including Download messages, are preserved.
+SDH/CC detection recognizes track flags, SDH and Closed Caption title phrases, and standalone CC in an English subtitle title. Empty optional rows are removed. Other status messages, including Download messages, are preserved.
 
 </details>
 
@@ -125,7 +127,13 @@ SDH/CC detection recognizes flags, SDH and Closed Caption title phrases, and exa
 - [`formatter.json`](formatter.json): importable name and description templates.
 - [`description.txt`](description.txt): description template for manual paste.
 
-Both templates passed the upstream formatter validator. Regression checks cover title/year fallback, season/episode placement, audio selection and large track lists, subtitle labels, empty rows, and status messages. Preview on your installed AIOStreams version before saving.
+Run the local regression checks from this repository with the formatter engine from an AIOStreams v2.39.0 checkout.
+
+```sh
+npx --yes tsx@4.23.15 tests/formatter.ts /path/to/AIOStreams/packages/core/src/formatters/engine/index.ts
+```
+
+The checks validate both templates, compare the import and paste versions, and render cases for titles, resolution, HDR, audio, subtitles, sizes, and source labels.
 
 ## Credits
 

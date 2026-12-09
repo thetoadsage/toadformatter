@@ -1,0 +1,177 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+type Fields = Record<string, unknown>;
+type Card = Record<string, Fields>;
+type Expected = readonly [emoji: string, emojiFree: string];
+
+const gib = 1024 ** 3;
+const cases: { label: string; fields: Card; line: Expected }[] = [
+  { label: '2160p spacing', fields: { stream: { resolution: '2160p' } }, line: ['🔥 2160p', '2160p'] },
+  {
+    label: 'redundant visual tags',
+    fields: { stream: { visualTags: ['DV', 'HDR', 'HDR10', '10bit'], dvProfile: 7 } },
+    line: ['📺 DV P7 · HDR10', 'DV P7 · HDR10'],
+  },
+  {
+    label: 'distinct visual tags',
+    fields: { stream: { visualTags: ['SDR', '10bit'] } },
+    line: ['📺 10bit · SDR', '10bit · SDR'],
+  },
+  {
+    label: 'subtitles with forced track',
+    fields: { stream: { subtitleTracks: [{ lang: 'English' }, { lang: 'English', forced: true }] } },
+    line: ['💬 EN Subs · Forced', 'EN Subs + Forced'],
+  },
+  {
+    label: 'audio without a display tag',
+    fields: { stream: { audioTracks: [{ lang: 'English', codec: 'mp3', channels: '2.0' }] } },
+    line: ['🎧 EN MP3 2.0', 'EN MP3 2.0'],
+  },
+  {
+    label: 'audio display tags still take precedence',
+    fields: { stream: { audioTracks: [{ lang: 'English', codec: 'eac3', tags: ['DD+', 'Atmos'] }] } },
+    line: ['🎧 EN DD+ Atmos', 'EN DD+ Atmos'],
+  },
+  {
+    label: 'legacy single audio tag still takes precedence',
+    fields: { stream: { audioTracks: [{ lang: 'English', codec: 'ac3', tag: 'DD' }] } },
+    line: ['🎧 EN DD', 'EN DD'],
+  },
+  {
+    label: 'folder-only season pack',
+    fields: { stream: { folderSize: 200 * gib, seasonPack: true } },
+    line: ['📦 200 GiB pack', '200 GiB pack'],
+  },
+  {
+    label: 'folder-only result',
+    fields: { stream: { folderSize: 200 * gib, seasonPack: false } },
+    line: ['📦 200 GiB folder', '200 GiB folder'],
+  },
+  {
+    label: 'same rounded file and folder sizes',
+    fields: { stream: { size: 5 * gib, folderSize: 5 * gib + 1 } },
+    line: ['📦 5 GiB', '5 GiB'],
+  },
+  {
+    label: 'different file and folder sizes',
+    fields: { stream: { size: 5 * gib, folderSize: 6 * gib } },
+    line: ['📦 5 GiB / 6 GiB', '5 GiB / 6 GiB'],
+  },
+  {
+    label: 'unrecognized service abbreviation',
+    fields: { service: { id: 'unrecognized', cached: true }, addon: { name: 'Example' } },
+    line: ['⚡ 🔍Example', 'Example'],
+  },
+];
+
+const captionTitles: [string, boolean][] = [
+  ['CC', true], ['English CC', true], ['CC English', true], ['English CC Full', true],
+  ['English (CC)', true], ['English [CC]', true], ['English CC, Full', true],
+  ['English CCidental', false],
+  ['CCidental English', false], ['English Occidental', false],
+];
+
+for (const [title, isCaption] of captionTitles) {
+  cases.push({
+    label: 'subtitle title ' + title,
+    fields: { stream: { subtitleTracks: [{ lang: 'English', title }] } },
+    line: isCaption ? ['💬 EN Subs · SDH/CC', 'EN Subs + SDH/CC'] : ['💬 EN Subs', 'EN Subs'],
+  });
+}
+
+const titleAtLimit = 'A'.repeat(45);
+const longTitle = 'A Very Long Example Title That Is Forty Two And Even Longer';
+const titleCases: [Card, string][] = [
+  [{ metadata: { title: 'Example (2025)', year: 2025 } }, 'Example (2025)'],
+  [{ metadata: { title: 'Example ()', year: 2025 } }, 'Example () (2025)'],
+  [{ metadata: { title: 'Example (2024)', year: 2025 } }, 'Example (2024) (2025)'],
+  [{ metadata: { title: '2025: Example (2025)', year: 2025 } }, '2025: Example (2025)'],
+  [{ metadata: { title: titleAtLimit + ' (2025)', year: 2025 } }, titleAtLimit + ' (2025)'],
+  [{ metadata: { title: longTitle + ' (2025)', year: 2025 } }, longTitle.slice(0, 45).trimEnd() + '… (2025)'],
+  [{ stream: { title: longTitle + ' (2025)', year: '2025' } }, longTitle.slice(0, 45).trimEnd() + '… (2025)'],
+  [{ metadata: { title: 'Example' }, stream: { year: '2025' } }, 'Example (2025)'],
+  [{ metadata: { title: 'Example' } }, 'Example'],
+];
+
+async function main() {
+  const enginePath = process.argv[2];
+  assert.ok(enginePath, 'Pass the path to AIOStreams packages/core/src/formatters/engine/index.ts.');
+  const engine = await import(pathToFileURL(resolve(enginePath)).href);
+  const { canonicaliseField, comparatorFunctions, compileTemplate, FIELD_REGISTRY,
+    NEW_LINE_SENTINEL, REMOVE_LINE_SENTINEL, validateTemplate } = engine;
+
+  const readField = (source: string, values: Card) => {
+    const [section, property] = source.trim().split('.');
+    const canonical = canonicaliseField(section, property);
+    return canonical ? values[canonical[0]]?.[canonical[1]] : undefined;
+  };
+  const hooks = {
+    comparators: comparatorFunctions,
+    resolveVariable(source: string, values: Card) {
+      const value = readField(source, values);
+      return value == null ? undefined : String(value);
+    },
+    resolveValues(source: string, values: Card) {
+      const value = readField(source, values);
+      if (value == null) return undefined;
+      return Array.isArray(value) ? value.filter(item => typeof item === 'string') : [String(value)];
+    },
+    onDepthExceeded(depth: number) {
+      assert.fail('Formatter exceeds the engine nesting limit of ' + depth);
+    },
+  };
+
+  const blankFields = (section: string): Fields =>
+    Object.fromEntries(FIELD_REGISTRY[section].map((key: string) => [key, null]));
+  const context = (fields: Card): Card => {
+    const stream = { ...blankFields('stream'), ...fields.stream };
+    for (const key of ['audioTracks', 'subtitleTracks']) {
+      const tracks = (stream[key] ?? []) as Fields[];
+      stream[key] = tracks.map(track => ({ ...blankFields('track'), ...track }));
+    }
+    return {
+      stream,
+      metadata: { ...blankFields('metadata'), originalLanguage: 'Japanese', ...fields.metadata },
+      service: { ...blankFields('service'), ...fields.service },
+      addon: { ...blankFields('addon'), ...fields.addon },
+    };
+  };
+
+  for (const [variant, suffix] of ['', '-emoji-free'].entries()) {
+    const { name, description } = JSON.parse(readFileSync('formatter' + suffix + '.json', 'utf8'));
+    assert.equal(description + '\n', readFileSync('description' + suffix + '.txt', 'utf8'));
+    for (const template of [name, description]) {
+      assert.ok(template.length <= 15000, 'Template must fit the default AIOStreams length limit.');
+      assert.deepEqual(validateTemplate(template), []);
+    }
+    const renderName = compileTemplate(name, hooks);
+    const renderDescription = compileTemplate(description, hooks);
+    const renderLines = (fields: Card): string[] =>
+      renderDescription(context(fields))
+        .split('\n')
+        .filter((line: string) => line.trim() && !line.includes(REMOVE_LINE_SENTINEL))
+        .join('\n')
+        .replaceAll(NEW_LINE_SENTINEL, '\n')
+        .split('\n')
+        .map((line: string) => line.trimEnd());
+
+    for (const { label, fields, line } of cases) {
+      const lines = renderLines(fields);
+      assert.ok(lines.includes(line[variant]), label + ': ' + JSON.stringify(lines));
+    }
+    for (const [fields, expected] of titleCases) {
+      assert.equal(renderName(context(fields)).trimEnd(), (variant === 0 ? '🎬 ' : '') + expected);
+    }
+    assert.deepEqual(renderLines({}), variant === 0 ? ['🥔 Unknown', '📦 Size ?'] : ['Unknown resolution', 'Size ?']);
+  }
+
+  console.log(`${2 * (cases.length + titleCases.length + 1)} formatter regressions passed, plus template validation and JSON/paste parity.`);
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
