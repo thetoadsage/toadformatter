@@ -2,7 +2,7 @@
 
 A clean, compact formatter for AIOStreams. See the title, video quality, original-language and English audio, and source at a glance.
 
-Uses probed-track features documented for **AIOStreams v2.35**. Your version needs to support the variables and modifiers in the [current formatter reference](https://docs.aiostreams.viren070.me/reference/custom-formatter/).
+This revision requires **AIOStreams v2.39.0 or later** for Dolby Vision profiles. See the [custom formatter reference](https://aiostreams.org/reference/custom-formatter/).
 
 ## The layout
 
@@ -13,7 +13,7 @@ Title first, details underneath. For shows, season and episode follow the resolu
 ```text
 🎬 Example Show (2026)
 🔥2160p 🍂 S02 · E03 🎚️ Web T1
-🎥 WEB-DL 📺 DV · HDR10+ 🧬 HEVC
+🎥 WEB-DL 📺 DV P7 · HDR10+ 🧬 HEVC
 🎧 JA TrueHD 7.1 · EN TrueHD 5.1
 💬 EN Subs · Forced
 📦 20 GiB 📊 25 Mbps
@@ -25,6 +25,10 @@ This is a sample preview. Available details, spacing, and wrapping depend on the
 
 ## How to use
 
+In AIOStreams v2.39, open **Streams → Formatter** and choose the **Community** tab in the formatter browser. Apply [Toad's Super Formatter](https://community.aiostreams.org/i/qwegvp31kz/toad-s-super-formatter) or [Toad's Super (Boring) Formatter](https://community.aiostreams.org/i/pbegavc388/toad-s-super-boring-formatter) for the emoji-free version. AIOStreams offers published compatible updates for Community installs when you open Configure.
+
+### Import from GitHub
+
 1. In AIOStreams, open **Formatter** and select **Custom**.
 2. Click **Import → Import from URL**, then paste:
 
@@ -34,11 +38,9 @@ This is a sample preview. Available details, spacing, and wrapping depend on the
 
 3. Preview it, then save your configuration.
 
-Requires AIOStreams **v2.36.0 or later** for per-track audio tags.
-
 You can also download the JSON and import the file. Use the formatter's Import button; this is a formatter definition, not a full configuration template.
 
-To update, import it again. An already-imported copy won't pick up repository changes automatically.
+To update a direct GitHub import, import it again.
 
 ## Emoji-free version
 
@@ -53,7 +55,7 @@ You can also import [formatter-emoji-free.json](formatter-emoji-free.json) from 
 ```text
 Example Show (2026)
 2160p · S02E03 · Web T1
-WEB-DL · DV · HDR10+ · HEVC
+WEB-DL · DV P7 · HDR10+ · HEVC
 JA TrueHD 7.1 / EN TrueHD 5.1
 EN subs + forced
 20 GiB · 25 Mbps
@@ -75,7 +77,7 @@ The source row adds `Uncached` when the service explicitly reports that state. P
 | 🎚️ | Release ranking |
 | 🌊 | SeaDex Best/Alternative |
 | 🎥 | Release quality, such as WEB-DL or BluRay REMUX |
-| 📺 | Video format, such as DV or HDR10+ |
+| 📺 | Video format, such as DV P7 or HDR10+ |
 | 🧬 | Video codec, such as HEVC, AVC, AV1, or VC-1 |
 | 🎞️ | Edition labels on the release row |
 | 🎧 | Audio format and channels when available |
@@ -93,6 +95,7 @@ The source row adds `Uncached` when the service explicitly reports that state. P
 - **EN, JA, etc.** are language codes. Detailed audio shows at most one original-language track and one English track. English originals appear once.
 - **T1, T2, etc.** come from your AIOStreams ranking rules.
 - **IMAX** appears on the video row when both the video and edition metadata report it.
+- **DV P5**, **DV P7**, and **DV P8** show the Dolby Vision profile when media info supplies it. A release tagged Dolby Vision shows **DV** when the profile is unavailable.
 - **EN Subs**, **Forced**, and **SDH/CC** describe reported English subtitle availability. This row is hidden for English originals and when the original language is unknown.
 - Sizes use binary units, such as **GiB**. When folder size is available, it follows the file size: `📦 6.95 GiB / 211 GiB`.
 - Both versions show Usenet ages in hours for releases under a day and days through `364d`. At `365d` the label switches to `1y`, then `1.5y` at `545d` and `2y` at `730d`. Releases at least 10 years old show `10y+`.

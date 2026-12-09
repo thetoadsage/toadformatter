@@ -1,5 +1,10 @@
 # Toadformatter changelog
 
+## 1.0.1
+
+- Both formatters show Dolby Vision profiles such as `DV P5`, `DV P7`, and `DV P8` when media info provides them. Dolby Vision tags without a known profile still show `DV`.
+- This version requires AIOStreams v2.39.0 or later.
+
 ## 1.0.0
 
 - Published the original and emoji-free formatters on AIOStreams Community.
