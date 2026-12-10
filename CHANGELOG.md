@@ -1,5 +1,10 @@
 # Toadformatter changelog
 
+## 1.0.3
+
+- Round displayed bitrates of 10 Mbps and above to whole numbers. Keep the existing precision below 10 Mbps.
+- Place the proxy lock before the service name, as in `⚡ 🔒 (RD)`.
+
 ## 1.0.2
 
 - Add the missing space in `🔥 2160p` and hide empty source labels.

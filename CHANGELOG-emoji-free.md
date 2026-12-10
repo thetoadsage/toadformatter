@@ -1,5 +1,9 @@
 # Toadformatter emoji-free changelog
 
+## 1.0.3
+
+- Round displayed bitrates of 10 Mbps and above to whole numbers. Keep the existing precision below 10 Mbps.
+
 ## 1.0.2
 
 - Standardize the capitalization of `EN Subs`, `Forced`, and `EN Forced Subs`.

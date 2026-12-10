@@ -61,9 +61,44 @@ const cases: { label: string; fields: Card; line: Expected }[] = [
     line: ['📦 5 GiB / 6 GiB', '5 GiB / 6 GiB'],
   },
   {
+    label: 'bitrate below the cutoff keeps smart precision',
+    fields: { stream: { size: gib, bitrate: 9_990_000 } },
+    line: ['📦 1 GiB 📊 9.99 Mbps', '1 GiB · 9.99 Mbps'],
+  },
+  {
+    label: 'bitrate at the cutoff is a whole number',
+    fields: { stream: { size: gib, bitrate: 10_000_000 } },
+    line: ['📦 1 GiB 📊 10 Mbps', '1 GiB · 10 Mbps'],
+  },
+  {
+    label: 'bitrate above the cutoff rounds up',
+    fields: { stream: { size: gib, bitrate: 10_500_000 } },
+    line: ['📦 1 GiB 📊 11 Mbps', '1 GiB · 11 Mbps'],
+  },
+  {
+    label: 'bitrate above the cutoff rounds down',
+    fields: { stream: { size: gib, bitrate: 18_400_000 } },
+    line: ['📦 1 GiB 📊 18 Mbps', '1 GiB · 18 Mbps'],
+  },
+  {
     label: 'unrecognized service abbreviation',
     fields: { service: { id: 'unrecognized', cached: true }, addon: { name: 'Example' } },
     line: ['⚡ 🔍Example', 'Example'],
+  },
+  {
+    label: 'cached proxy lock comes before the service',
+    fields: { stream: { proxied: true }, service: { cached: true, shortName: 'RD' }, addon: { name: 'Meteor' } },
+    line: ['⚡ 🔒 (RD) 🔍Meteor', '[RD] Meteor · Proxied'],
+  },
+  {
+    label: 'uncached proxy lock comes before the service',
+    fields: { stream: { proxied: true }, service: { cached: false, shortName: 'RD' } },
+    line: ['⏳ Uncached 🔒 (RD)', '[RD] · Proxied · Uncached'],
+  },
+  {
+    label: 'cached direct stream omits the lock',
+    fields: { stream: { proxied: false }, service: { cached: true, shortName: 'RD' }, addon: { name: 'Meteor' } },
+    line: ['⚡ (RD) 🔍Meteor', '[RD] Meteor'],
   },
 ];
 
