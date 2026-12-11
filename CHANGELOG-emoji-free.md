@@ -1,5 +1,11 @@
 # Toadformatter emoji-free changelog
 
+## 1.0.4
+
+- Match subtitle preferences and show Forced and SDH/CC beside the language they belong to. Hide English subtitles on English originals while keeping any matching non-English subtitles.
+- Show Criterion Collection, Masters of Cinema, Vinegar Syndrome, and Open Matte after the release group.
+- Trim addon name padding and separate edition labels with a middle dot.
+
 ## 1.0.3
 
 - Round displayed bitrates of 10 Mbps and above to whole numbers. Keep the existing precision below 10 Mbps.

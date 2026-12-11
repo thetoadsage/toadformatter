@@ -41,6 +41,11 @@ const cases: { label: string; fields: Card; line: Expected }[] = [
     line: ['🎧 EN DD', 'EN DD'],
   },
   {
+    label: 'original-only audio is retained without a companion English track',
+    fields: { stream: { audioTracks: [{ lang: 'Japanese', codec: 'aac', channels: '2.0' }] } },
+    line: ['🎧 JA AAC 2.0', 'JA AAC 2.0'],
+  },
+  {
     label: 'folder-only season pack',
     fields: { stream: { folderSize: 200 * gib, seasonPack: true } },
     line: ['📦 200 GiB pack', '200 GiB pack'],
@@ -83,12 +88,12 @@ const cases: { label: string; fields: Card; line: Expected }[] = [
   {
     label: 'unrecognized service abbreviation',
     fields: { service: { id: 'unrecognized', cached: true }, addon: { name: 'Example' } },
-    line: ['⚡ 🔍Example', 'Example'],
+    line: ['⚡ 🔍 Example', 'Example'],
   },
   {
     label: 'cached proxy lock comes before the service',
     fields: { stream: { proxied: true }, service: { cached: true, shortName: 'RD' }, addon: { name: 'Meteor' } },
-    line: ['⚡ 🔒 (RD) 🔍Meteor', '[RD] Meteor · Proxied'],
+    line: ['⚡ 🔒 (RD) 🔍 Meteor', '[RD] Meteor · Proxied'],
   },
   {
     label: 'uncached proxy lock comes before the service',
@@ -98,7 +103,42 @@ const cases: { label: string; fields: Card; line: Expected }[] = [
   {
     label: 'cached direct stream omits the lock',
     fields: { stream: { proxied: false }, service: { cached: true, shortName: 'RD' }, addon: { name: 'Meteor' } },
-    line: ['⚡ (RD) 🔍Meteor', '[RD] Meteor'],
+    line: ['⚡ (RD) 🔍 Meteor', '[RD] Meteor'],
+  },
+  {
+    label: 'addon name padding does not double the icon spacing',
+    fields: { addon: { name: '  Meteor  ' } },
+    line: ['🔍 Meteor', 'Meteor'],
+  },
+  {
+    label: 'YouTube uses its official capitalization in both variants',
+    fields: { stream: { type: 'youtube' } },
+    line: ['▶️ YouTube', 'YouTube'],
+  },
+  {
+    label: 'forced-only subtitles use the same wording',
+    fields: { stream: { subtitleTracks: [{ lang: 'English', forced: true }] } },
+    line: ['💬 EN Forced Subs', 'EN Forced Subs'],
+  },
+  {
+    label: 'Criterion filename and edition produce a single badge',
+    fields: { stream: { filename: 'Example.2025.Criterion.1080p.mkv', editions: ['Criterion Collection'] } },
+    line: ['🎟️ Criterion Collection', 'Criterion Collection'],
+  },
+  {
+    label: 'boutique filename markers handle common separators and mixed case',
+    fields: { stream: { filename: 'Example.masters.Of.CINEMA.Vinegar_Syndrome.Open-Matte.mkv', releaseGroup: 'GROUP', network: 'Example' } },
+    line: ['🎭 Example 🏷️ GROUP 🎟️ Masters of Cinema 🎟️ Vinegar Syndrome 🎟️ Open Matte', 'Example · GROUP · Masters of Cinema Vinegar Syndrome Open Matte'],
+  },
+  {
+    label: 'collection edition stays visible alongside regular editions and network',
+    fields: { stream: { network: 'Example', editions: ['Vinegar Syndrome', 'Special Edition', 'Extended Edition'] } },
+    line: ['🎭 Example 🎟️ Vinegar Syndrome 🎞️ Special · Extended', 'Example · Vinegar Syndrome Special · Extended'],
+  },
+  {
+    label: 'IMAX stays as an edition when it is absent from the video row',
+    fields: { stream: { editions: ['IMAX', 'Open Matte'] } },
+    line: ['🎟️ Open Matte 🎞️ IMAX', 'Open Matte IMAX'],
   },
 ];
 
@@ -172,6 +212,7 @@ async function main() {
       metadata: { ...blankFields('metadata'), originalLanguage: 'Japanese', ...fields.metadata },
       service: { ...blankFields('service'), ...fields.service },
       addon: { ...blankFields('addon'), ...fields.addon },
+      user: { ...blankFields('user'), ...fields.user },
     };
   };
 
@@ -193,6 +234,68 @@ async function main() {
         .split('\n')
         .map((line: string) => line.trimEnd());
 
+    const findSubtitles = (lines: string[]) => lines.find(line =>
+      variant === 0 ? line.startsWith('💬') : /\bSubs\b|SDH\/CC/.test(line));
+    const display = (line?: string) => variant === 0 ? line : line?.replace('💬 ', '');
+    const user = { subtitles: ['English', 'Portuguese (Brazil)'] };
+    const checkSubtitles = (stream: Fields, expected?: string) => {
+      const lines = renderLines({ user, stream });
+      assert.equal(findSubtitles(lines), display(expected), JSON.stringify(lines));
+    };
+    checkSubtitles({ subtitleTracks: [
+      { lang: 'English' },
+      { lang: 'Portuguese (Brazil)', forced: true },
+      { lang: 'English', hearingImpaired: true },
+      { lang: 'English', hearingImpaired: true },
+      { lang: 'Spanish', forced: true, hearingImpaired: true },
+    ] }, '💬 English Subs + SDH/CC / Portuguese (Brazil) Forced Subs');
+    checkSubtitles({ subtitleTracks: [
+      { lang: 'English' }, { lang: 'English', forced: true },
+      { lang: 'Portuguese (Brazil)', title: 'Portuguese (CC)' },
+    ] }, '💬 English Subs + Forced / Portuguese (Brazil) Subs + SDH/CC');
+    checkSubtitles({ subtitleTracks: [{ lang: 'Spanish', forced: true }], uSubtitles: ['English'] });
+    checkSubtitles({ uSubtitles: ['English', 'Portuguese (Brazil)'] }, '💬 English / Portuguese (Brazil) Subs');
+    checkSubtitles({});
+    for (const [title, isCaption] of captionTitles) {
+      checkSubtitles({ subtitleTracks: [{ lang: 'English', title }] }, isCaption ? '💬 English Subs + SDH/CC' : '💬 English Subs');
+    }
+    const checkEnglishOriginal = (fields: Card, expected?: string) => {
+      const lines = renderLines({ ...fields, metadata: { originalLanguage: 'English', ...fields.metadata } });
+      assert.equal(findSubtitles(lines), display(expected), JSON.stringify(lines));
+    };
+    for (const originalLanguage of ['English', 'en', 'en-US', 'English (UK)']) {
+      checkEnglishOriginal({
+        user, metadata: { originalLanguage },
+        stream: { subtitleTracks: [
+          { lang: 'English' },
+          { lang: 'English', hearingImpaired: true },
+          { lang: 'Portuguese (Brazil)', forced: true },
+        ] },
+      }, '💬 Portuguese (Brazil) Forced Subs');
+    }
+    checkEnglishOriginal({ user, stream: { subtitleTracks: [{ lang: 'English' }, { lang: 'English', forced: true }] } });
+    checkEnglishOriginal({ user, stream: { subtitleTracks: [{ lang: 'Portuguese (Brazil)' }] } }, '💬 Portuguese (Brazil) Subs');
+    checkEnglishOriginal({ stream: { subtitleTracks: [{ lang: 'English', title: 'English (CC)' }] } });
+    checkEnglishOriginal({ stream: { subtitleTracks: [{ lang: 'English' }] } });
+    checkEnglishOriginal({ user, stream: { uSubtitles: ['English'] } });
+    checkEnglishOriginal({ user, stream: { uSubtitles: ['English', 'Portuguese (Brazil)'] } }, '💬 PT-BR Subs');
+    const regionalUser = { subtitles: ['English (US)', 'en-GB', 'Portuguese (Brazil)'] };
+    checkEnglishOriginal({ user: regionalUser, stream: { subtitleTracks: [
+      { lang: 'English (US)' }, { lang: 'en-GB' }, { lang: 'Portuguese (Brazil)', forced: true },
+    ] } }, '💬 Portuguese (Brazil) Forced Subs');
+    checkEnglishOriginal({ user: regionalUser, stream: { subtitleTracks: [
+      { lang: 'English (US)', hearingImpaired: true }, { lang: 'en-GB', title: 'CC' },
+    ] } });
+    checkEnglishOriginal({ user: regionalUser, stream: { uSubtitles: ['English (US)', 'en-GB', 'Portuguese (Brazil)'] } }, '💬 PT-BR Subs');
+    checkEnglishOriginal({ user, metadata: { originalLanguage: null }, stream: { subtitleTracks: [
+      { lang: 'English' }, { lang: 'Portuguese (Brazil)' },
+    ] } }, '💬 Portuguese (Brazil) Subs');
+    const englishOnly = { subtitles: ['English'] };
+    const release = { subtitleTracks: [{ lang: 'English', hearingImpaired: true }, { lang: 'English', forced: true }] };
+    checkEnglishOriginal({ user: englishOnly, stream: release });
+    const japaneseOriginal = renderLines({ user: englishOnly, metadata: { originalLanguage: 'Japanese' }, stream: release });
+    assert.equal(findSubtitles(japaneseOriginal), display('💬 English Subs + Forced + SDH/CC'));
+
     for (const { label, fields, line } of cases) {
       const lines = renderLines(fields);
       assert.ok(lines.includes(line[variant]), label + ': ' + JSON.stringify(lines));
@@ -201,9 +304,13 @@ async function main() {
       assert.equal(renderName(context(fields)).trimEnd(), (variant === 0 ? '🎬 ' : '') + expected);
     }
     assert.deepEqual(renderLines({}), variant === 0 ? ['🥔 Unknown', '📦 Size ?'] : ['Unknown resolution', 'Size ?']);
+    assert.deepEqual(
+      renderLines({ stream: { releaseGroup: 'GROUP', editions: ['IMAX'], visualTags: ['IMAX'] } }),
+      variant === 0 ? ['🥔 Unknown', '📺 IMAX', '📦 Size ?', '🏷️ GROUP'] : ['Unknown resolution', 'IMAX', 'Size ?', 'GROUP'],
+    );
   }
 
-  console.log(`${2 * (cases.length + titleCases.length + 1)} formatter regressions passed, plus template validation and JSON/paste parity.`);
+  console.log(`${2 * (cases.length + titleCases.length + 2)} formatter regressions and 62 subtitle preference checks passed, plus template validation and JSON/paste parity.`);
 }
 
 main().catch(error => {

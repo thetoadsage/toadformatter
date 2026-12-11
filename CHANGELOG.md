@@ -1,5 +1,12 @@
 # Toadformatter changelog
 
+## 1.0.4
+
+- Match subtitle preferences and show Forced and SDH/CC beside the language they belong to. Hide English subtitles on English originals while keeping any matching non-English subtitles.
+- Show Criterion Collection, Masters of Cinema, Vinegar Syndrome, and Open Matte with 🎟️ after the release group.
+- Add a space after the addon magnifying glass and clean up spacing between edition labels.
+- Standardize `YouTube` capitalization and use 🔞 for Uncensored and 🚫 for Unrated.
+
 ## 1.0.3
 
 - Round displayed bitrates of 10 Mbps and above to whole numbers. Keep the existing precision below 10 Mbps.

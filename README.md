@@ -19,8 +19,8 @@ Title first, details underneath. For shows, season and episode follow the resolu
 🎧 JA TrueHD 7.1 · EN TrueHD 5.1
 💬 EN Subs · Forced
 📦 20 GiB 📊 25 Mbps
-🏷️ GROUP 🎭 Prime Video
-⚡ (AIO) 🔍Example addon
+🎭 Prime Video 🏷️ GROUP
+⚡ (AIO) 🔍 Example addon
 ```
 
 This is a sample preview. Available details, spacing, and wrapping depend on the release and your player, which may add its own size line.
@@ -61,7 +61,7 @@ WEB-DL · DV P7 · HDR10+ · HEVC
 JA TrueHD 7.1 / EN TrueHD 5.1
 EN Subs + Forced
 20 GiB · 25 Mbps
-GROUP · Prime Video
+Prime Video · GROUP
 [AIO] Example addon
 ```
 
@@ -82,9 +82,10 @@ The source row adds `Uncached` when the service explicitly reports that state. P
 | 📺 | Video format, such as DV P7 or HDR10+ |
 | 🧬 | Video codec, such as HEVC, AVC, AV1, or VC-1 |
 | 🎞️ | Edition labels on the release row |
+| 🎟️ | Criterion Collection, Masters of Cinema, Vinegar Syndrome, or Open Matte |
 | 🎧 | Audio format and channels when available |
 | 🌐 | Language hints when detailed audio tracks are unavailable |
-| 💬 | English subtitles for a known non-English original |
+| 💬 | Matching subtitles and per-language Forced or SDH/CC labels |
 | 📦 / 📊 | File or folder size / average overall bitrate |
 | 🌱 / 📅 | Seeders / Usenet release age |
 | 🏷️ / 🎭 | Release group / streaming service or network |
@@ -97,8 +98,9 @@ The source row adds `Uncached` when the service explicitly reports that state. P
 - **EN, JA, etc.** are language codes. Detailed audio shows at most one original-language track and one English track. English originals appear once.
 - **T1, T2, etc.** come from your AIOStreams ranking rules.
 - **IMAX** appears on the video row when both the video and edition metadata report it.
+- Collector and Open Matte labels appear after the release group when it is available. Labels come from filenames or edition metadata. The emoji-free version shows the label as plain text.
 - **DV P5**, **DV P7**, and **DV P8** show the Dolby Vision profile when media info supplies it. A release tagged Dolby Vision shows **DV** when the profile is unavailable. The `10bit` tag is hidden when DV P7, HDR10, or HDR10+ already indicates 10-bit video. A generic `HDR` tag is hidden when `HDR10` or `HDR10+` is present.
-- **EN Subs**, **Forced**, and **SDH/CC** describe reported English subtitle availability. This row is hidden for English originals and when the original language is unknown.
+- The subtitle row uses the language preferences AIOStreams supplies. Each language gets its own **Forced** and **SDH/CC** labels. English subtitle labels are hidden for English originals and when the original language is unknown. Matching non-English subtitles can still appear. When AIOStreams supplies no subtitle preferences, English subtitles are shown for known non-English originals.
 - Sizes use binary units, such as **GiB**. Different file and folder sizes appear together, as in `📦 6.95 GiB / 211 GiB`. When only the folder total is known, the size is labeled `pack` or `folder`.
 - Both versions show Usenet ages in hours for releases under a day and days through `364d`. At `365d` the label switches to `1y`, then `1.5y` at `545d` and `2y` at `730d`. Releases at least 10 years old show `10y+`.
 - Missing optional details are left out. A missing subtitle row doesn't necessarily mean there are no subtitles.
@@ -118,7 +120,7 @@ Original audio is identified using original-language metadata or an explicit ori
 
 Detailed audio includes Atmos or DTS:X when reported on the selected track, for example `🎧 EN TrueHD Atmos 7.1`. If a selected track has no display tags, the formatter falls back to its own codec name. Release-wide tags are not attributed to individual tracks. Other mixes and codecs are intentionally omitted without an ellipsis.
 
-SDH/CC detection recognizes track flags, SDH and Closed Caption title phrases, and standalone CC in an English subtitle title. Empty optional rows are removed. Other status messages, including Download messages, are preserved.
+SDH/CC detection recognizes track flags, SDH and Closed Caption title phrases, and standalone CC in subtitle track titles. When only aggregate subtitle metadata is available, the formatter lists matching languages without track flags. Empty optional rows are removed. Other status messages, including Download messages, are preserved.
 
 </details>
 
