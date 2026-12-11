@@ -19,7 +19,7 @@ Title first, details underneath. For shows, season and episode follow the resolu
 🎧 JA TrueHD 7.1 · EN TrueHD 5.1
 💬 EN Subs · Forced
 📦 20 GiB 📊 25 Mbps
-🎭 Prime Video 🏷️ GROUP
+🏷️ GROUP 🎭 Prime Video
 ⚡ (AIO) 🔍 Example addon
 ```
 
@@ -61,7 +61,7 @@ WEB-DL · DV P7 · HDR10+ · HEVC
 JA TrueHD 7.1 / EN TrueHD 5.1
 EN Subs + Forced
 20 GiB · 25 Mbps
-Prime Video · GROUP
+GROUP · Prime Video
 [AIO] Example addon
 ```
 
@@ -98,7 +98,7 @@ The source row adds `Uncached` when the service explicitly reports that state. P
 - **EN, JA, etc.** are language codes. Detailed audio shows at most one original-language track and one English track. English originals appear once.
 - **T1, T2, etc.** come from your AIOStreams ranking rules.
 - **IMAX** appears on the video row when both the video and edition metadata report it.
-- Collector and Open Matte labels appear after the release group when it is available. Labels come from filenames or edition metadata. The emoji-free version shows the label as plain text.
+- The release row shows the release group, the network, then any collector or Open Matte labels. Labels come from filenames or edition metadata. The emoji-free version shows the label as plain text.
 - **DV P5**, **DV P7**, and **DV P8** show the Dolby Vision profile when media info supplies it. A release tagged Dolby Vision shows **DV** when the profile is unavailable. The `10bit` tag is hidden when DV P7, HDR10, or HDR10+ already indicates 10-bit video. A generic `HDR` tag is hidden when `HDR10` or `HDR10+` is present.
 - The subtitle row uses the language preferences AIOStreams supplies. Each language gets its own **Forced** and **SDH/CC** labels. English subtitle labels are hidden for English originals and when the original language is unknown. Matching non-English subtitles can still appear. When AIOStreams supplies no subtitle preferences, English subtitles are shown for known non-English originals.
 - Sizes use binary units, such as **GiB**. Different file and folder sizes appear together, as in `📦 6.95 GiB / 211 GiB`. When only the folder total is known, the size is labeled `pack` or `folder`.

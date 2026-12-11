@@ -128,7 +128,12 @@ const cases: { label: string; fields: Card; line: Expected }[] = [
   {
     label: 'boutique filename markers handle common separators and mixed case',
     fields: { stream: { filename: 'Example.masters.Of.CINEMA.Vinegar_Syndrome.Open-Matte.mkv', releaseGroup: 'GROUP', network: 'Example' } },
-    line: ['🎭 Example 🏷️ GROUP 🎟️ Masters of Cinema 🎟️ Vinegar Syndrome 🎟️ Open Matte', 'Example · GROUP · Masters of Cinema Vinegar Syndrome Open Matte'],
+    line: ['🏷️ GROUP 🎭 Example 🎟️ Masters of Cinema 🎟️ Vinegar Syndrome 🎟️ Open Matte', 'GROUP · Example · Masters of Cinema Vinegar Syndrome Open Matte'],
+  },
+  {
+    label: 'release group precedes the network without a collector badge',
+    fields: { stream: { releaseGroup: 'Kitsune', network: 'Crunchyroll' } },
+    line: ['🏷️ Kitsune 🎭 Crunchyroll', 'Kitsune · Crunchyroll'],
   },
   {
     label: 'collection edition stays visible alongside regular editions and network',

@@ -1,5 +1,9 @@
 # Toadformatter emoji-free changelog
 
+## 1.0.5
+
+- Show the release group first, followed by the network and any collector labels.
+
 ## 1.0.4
 
 - Match subtitle preferences and show Forced and SDH/CC beside the language they belong to. Hide English subtitles on English originals while keeping any matching non-English subtitles.
