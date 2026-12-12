@@ -1,5 +1,9 @@
 # Toadformatter changelog
 
+## 1.0.6
+
+- Reduced the formatter to under 16 KiB to address the blank preview and disabled Install button in AIOStreams Community. Audio, Usenet age labels, and other display details should look the same.
+
 ## 1.0.5
 
 - Show the release group first, followed by the network and any 🎟️ collector labels.

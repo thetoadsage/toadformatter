@@ -222,7 +222,10 @@ async function main() {
   };
 
   for (const [variant, suffix] of ['', '-emoji-free'].entries()) {
-    const { name, description } = JSON.parse(readFileSync('formatter' + suffix + '.json', 'utf8'));
+    const source = readFileSync('formatter' + suffix + '.json', 'utf8');
+    // Keep the full UTF-8 file below the suspected Community card limit.
+    assert.ok(Buffer.byteLength(source) < 16 * 1024, 'Community formatter size budget exceeded');
+    const { name, description } = JSON.parse(source);
     assert.equal(description + '\n', readFileSync('description' + suffix + '.txt', 'utf8'));
     for (const template of [name, description]) {
       assert.ok(template.length <= 15000, 'Template must fit the default AIOStreams length limit.');
@@ -238,6 +241,21 @@ async function main() {
         .replaceAll(NEW_LINE_SENTINEL, '\n')
         .split('\n')
         .map((line: string) => line.trimEnd());
+
+    const ageCutoffs = [
+      8760, 13080, 17520, 21840, 26280, 30600, 35040, 39360, 43800, 48120,
+      52560, 56880, 61320, 65640, 70080, 74400, 78840, 83160, 87600,
+    ];
+    const ageLabel = (index: number) =>
+      index < 0 ? '364d' : index === 18 ? '10y+' : (1 + index / 2) + 'y';
+    ageCutoffs.forEach((hours, index) => {
+      for (const offset of [-1, 0]) {
+        const stream = { type: 'usenet', age: '364d', ageHours: hours + offset };
+        const expected = ' ' + ageLabel(index + offset);
+        assert.ok(renderLines({ stream }).some(line => line.endsWith(expected)),
+          'Unexpected age at ' + stream.ageHours + ' hours');
+      }
+    });
 
     const findSubtitles = (lines: string[]) => lines.find(line =>
       variant === 0 ? line.startsWith('💬') : /\bSubs\b|SDH\/CC/.test(line));
@@ -315,7 +333,7 @@ async function main() {
     );
   }
 
-  console.log(`${2 * (cases.length + titleCases.length + 2)} formatter regressions and 62 subtitle preference checks passed, plus template validation and JSON/paste parity.`);
+  console.log(`${2 * (cases.length + titleCases.length + 2)} formatter regressions, 76 age boundary checks and 62 subtitle preference checks passed, plus template validation and JSON/paste parity.`);
 }
 
 main().catch(error => {
