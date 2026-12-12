@@ -9,6 +9,82 @@ type Expected = readonly [emoji: string, emojiFree: string];
 
 const gib = 1024 ** 3;
 const cases: { label: string; fields: Card; line: Expected }[] = [
+  {
+    label: 'IMAX does not swallow the separator before Repack',
+    fields: { stream: { releaseGroup: 'G', visualTags: ['IMAX'], repack: true } },
+    line: ['🏷️ G 🔁 Repack', 'G · Repack'],
+  },
+  {
+    label: 'IMAX with collector from filename and network',
+    fields: { stream: { network: 'Netflix', visualTags: ['IMAX'], filename: 'Movie.[Criterion].mkv' } },
+    line: ['🎭 Netflix 🎟️ Criterion Collection', 'Netflix · Criterion Collection'],
+  },
+  {
+    label: 'IMAX with collector from editions and a release flag',
+    fields: { stream: { releaseGroup: 'G', visualTags: ['IMAX'], editions: ['IMAX', 'Open Matte'], proper: true } },
+    line: ['🏷️ G 🎟️ Open Matte ✅ Proper', 'G · Open Matte Proper'],
+  },
+  {
+    label: 'episode only keeps its original prefix',
+    fields: { stream: { resolution: '1080p', formattedEpisodes: 'E03', seasonEpisode: ['E03'] } },
+    line: ['🚀 1080p E03', '1080p · E03'],
+  },
+  {
+    label: 'season only',
+    fields: { stream: { resolution: '1080p', formattedSeasons: 'S02', seasonEpisode: ['S02'] } },
+    line: ['🚀 1080p 🍂 S02', '1080p · S02'],
+  },
+  {
+    label: 'season and episode range',
+    fields: { stream: { resolution: '1080p', formattedSeasons: 'S02', formattedEpisodes: 'E03-05', seasonEpisode: ['S02', 'E03-05'] } },
+    line: ['🚀 1080p 🍂 S02 · E03-05', '1080p · S02E03-05'],
+  },
+  {
+    label: 'unknown cache status does not imply uncached',
+    fields: { service: { shortName: 'RD', cached: null }, stream: { seasonEpisode: [] } },
+    line: ['(RD)', '[RD]'],
+  },
+  {
+    label: 'unidentified track uses its own tags and channels',
+    fields: { stream: { audioTracks: [{ tags: ['DD'], channels: '5.1' }], languages: ['English'] } },
+    line: ['🎧 DD 5.1', 'DD 5.1'],
+  },
+  {
+    label: 'unidentified original falls back to codec without a language label',
+    fields: { stream: { audioTracks: [{ original: true, codec: 'aac', channels: '2.0' }] } },
+    line: ['🎧 AAC 2.0', 'AAC 2.0'],
+  },
+  {
+    label: 'unidentified commentary is skipped',
+    fields: { stream: { audioTracks: [{ title: 'Commentary', codec: 'aac' }, { tags: ['TrueHD','Atmos'] }] } },
+    line: ['🎧 TrueHD Atmos', 'TrueHD Atmos'],
+  },
+  {
+    label: 'unidentified subtitles fall back without guessing forced flags',
+    fields: { user: { subtitles: ['English'] }, stream: { subtitleTracks: [{ forced: true }], uSubtitles: ['English'] } },
+    line: ['💬 English Subs', 'English Subs'],
+  },
+  {
+    label: 'Criterion in a title is not an edition',
+    fields: { stream: { filename: 'The.Criterion.2025.mkv', releaseGroup: 'G' } },
+    line: ['🏷️ G', 'G'],
+  },
+  {
+    label: 'year followed by a standalone Criterion marker',
+    fields: { stream: { filename: 'Movie.2025.Criterion.1080p.mkv' } },
+    line: ['🎟️ Criterion Collection', 'Criterion Collection'],
+  },
+  {
+    label: 'explicit Criterion Collection in filename',
+    fields: { stream: { filename: 'Movie.Criterion_Collection.mkv' } },
+    line: ['🎟️ Criterion Collection', 'Criterion Collection'],
+  },
+  { label: 'preload alone', fields: { stream: { preloading: true } }, line: ['🔄', 'Preloading'] },
+  {
+    label: 'preloading uncached stream',
+    fields: { stream: { preloading: true }, service: { shortName: 'RD', cached: false } },
+    line: ['⏳ Uncached (RD) 🔄', '[RD] · Preloading · Uncached'],
+  },
   { label: '2160p spacing', fields: { stream: { resolution: '2160p' } }, line: ['🔥 2160p', '2160p'] },
   {
     label: 'redundant visual tags',
@@ -36,8 +112,8 @@ const cases: { label: string; fields: Card; line: Expected }[] = [
     line: ['🎧 EN DD+ Atmos', 'EN DD+ Atmos'],
   },
   {
-    label: 'legacy single audio tag still takes precedence',
-    fields: { stream: { audioTracks: [{ lang: 'English', codec: 'ac3', tag: 'DD' }] } },
+    label: 'normalized legacy tags take precedence over the codec',
+    fields: { stream: { audioTracks: [{ lang: 'English', codec: 'ac3', tags: ['DD'] }] } },
     line: ['🎧 EN DD', 'EN DD'],
   },
   {
@@ -148,7 +224,7 @@ const cases: { label: string; fields: Card; line: Expected }[] = [
 ];
 
 const captionTitles: [string, boolean][] = [
-  ['CC', true], ['English CC', true], ['CC English', true], ['English CC Full', true],
+  ['Cc/English', true], ['English_CC', true], ['English-cc.Full', true], ['CC', true], ['English CC', true], ['CC English', true], ['English CC Full', true],
   ['English (CC)', true], ['English [CC]', true], ['English CC, Full', true],
   ['English CCidental', false],
   ['CCidental English', false], ['English Occidental', false],
@@ -221,6 +297,7 @@ async function main() {
     };
   };
 
+  let subtitleChecks = 0;
   for (const [variant, suffix] of ['', '-emoji-free'].entries()) {
     const source = readFileSync('formatter' + suffix + '.json', 'utf8');
     // Keep the full UTF-8 file below the suspected Community card limit.
@@ -242,6 +319,7 @@ async function main() {
         .split('\n')
         .map((line: string) => line.trimEnd());
 
+    assert.doesNotMatch(description, /track\.tag\b/);
     const ageCutoffs = [
       8760, 13080, 17520, 21840, 26280, 30600, 35040, 39360, 43800, 48120,
       52560, 56880, 61320, 65640, 70080, 74400, 78840, 83160, 87600,
@@ -263,6 +341,7 @@ async function main() {
     const user = { subtitles: ['English', 'Portuguese (Brazil)'] };
     const checkSubtitles = (stream: Fields, expected?: string) => {
       const lines = renderLines({ user, stream });
+      subtitleChecks++;
       assert.equal(findSubtitles(lines), display(expected), JSON.stringify(lines));
     };
     checkSubtitles({ subtitleTracks: [
@@ -284,6 +363,7 @@ async function main() {
     }
     const checkEnglishOriginal = (fields: Card, expected?: string) => {
       const lines = renderLines({ ...fields, metadata: { originalLanguage: 'English', ...fields.metadata } });
+      subtitleChecks++;
       assert.equal(findSubtitles(lines), display(expected), JSON.stringify(lines));
     };
     for (const originalLanguage of ['English', 'en', 'en-US', 'English (UK)']) {
@@ -317,6 +397,7 @@ async function main() {
     const release = { subtitleTracks: [{ lang: 'English', hearingImpaired: true }, { lang: 'English', forced: true }] };
     checkEnglishOriginal({ user: englishOnly, stream: release });
     const japaneseOriginal = renderLines({ user: englishOnly, metadata: { originalLanguage: 'Japanese' }, stream: release });
+    subtitleChecks++;
     assert.equal(findSubtitles(japaneseOriginal), display('💬 English Subs + Forced + SDH/CC'));
 
     for (const { label, fields, line } of cases) {
@@ -326,6 +407,12 @@ async function main() {
     for (const [fields, expected] of titleCases) {
       assert.equal(renderName(context(fields)).trimEnd(), (variant === 0 ? '🎬 ' : '') + expected);
     }
+    assert.deepEqual(renderLines({ stream: { audioTracks: [{ title: 'Main' }] } }), renderLines({}));
+    assert.deepEqual(renderLines({ stream: { audioTracks: [{ lang: 'English', tags: ['DD'] }, { codec: 'aac' }] } }),
+      renderLines({ stream: { audioTracks: [{ lang: 'English', tags: ['DD'] }] } }));
+    for (const track of [{ commentary: true }, { visualImpaired: true }, { title: 'Audio Description' }]) {
+      assert.deepEqual(renderLines({ stream: { audioTracks: [{ ...track, codec: 'aac' }] } }), renderLines({}));
+    }
     assert.deepEqual(renderLines({}), variant === 0 ? ['🥔 Unknown', '📦 Size ?'] : ['Unknown resolution', 'Size ?']);
     assert.deepEqual(
       renderLines({ stream: { releaseGroup: 'GROUP', editions: ['IMAX'], visualTags: ['IMAX'] } }),
@@ -333,7 +420,7 @@ async function main() {
     );
   }
 
-  console.log(`${2 * (cases.length + titleCases.length + 2)} formatter regressions, 76 age boundary checks and 62 subtitle preference checks passed, plus template validation and JSON/paste parity.`);
+  console.log(`${2 * (cases.length + titleCases.length + 7)} formatter regressions, 76 age boundary checks and ${subtitleChecks} subtitle preference checks passed, plus template validation and JSON/paste parity.`);
 }
 
 main().catch(error => {

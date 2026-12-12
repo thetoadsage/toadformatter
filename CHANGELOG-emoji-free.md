@@ -1,5 +1,13 @@
 # Toadformatter emoji-free changelog
 
+## 1.0.7
+
+- Show Preloading on streams selected for preloading.
+- Show available audio details when track languages are missing and use matching subtitle languages when subtitle tracks lack language labels.
+- Tightened Criterion Collection detection to reduce false matches in movie titles.
+- Fixed missing separators when IMAX appears alongside release flags or collector labels.
+- Reduced template size and simplified title, episode and closed-caption formatting.
+
 ## 1.0.6
 
 - Reduced the formatter to under 16 KiB to address the blank preview and disabled Install button in AIOStreams Community. Audio, Usenet age labels, and other display details should look the same.
