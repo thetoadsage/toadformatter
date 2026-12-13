@@ -1,5 +1,9 @@
 # Toadformatter changelog
 
+## 1.0.8
+
+- Show Dolby Vision compatibility IDs for profile 8 and levels for all known profiles when available, such as `DV P8.1 L6`.
+
 ## 1.0.7
 
 - Show 🔄 on streams selected for preloading.

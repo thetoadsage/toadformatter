@@ -1,6 +1,6 @@
 # Toadformatter
 
-Compare AIOStreams releases at a glance. Both versions show video quality, original and English audio, matching subtitles, size, and source. Use **AIOStreams v2.39.0 or later** for Dolby Vision profiles.
+Compare AIOStreams releases at a glance. Both versions show video quality, original and English audio, matching subtitles, size, and source. The updated templates require an AIOStreams build with [Dolby Vision compatibility and level fields](https://github.com/Viren070/AIOStreams/commit/95adda419705ca17a0de4c35883a8e22b48471d6).
 
 ## Install
 
@@ -20,7 +20,7 @@ In **Configure → Streams → Formatter**, open **Community**, search for `toad
 ```text
 🎬 Example Show (2026)
 🔥 2160p 🍂 S02 · E03 🎚️ Web T1
-🎥 WEB-DL 📺 DV P7 · HDR10+ 🧬 HEVC
+🎥 WEB-DL 📺 DV P7 L6 · HDR10+ 🧬 HEVC
 🎧 JA TrueHD 7.1 · EN TrueHD 5.1
 💬 EN Subs · Forced
 📦 20 GiB 📊 25 Mbps
@@ -33,7 +33,7 @@ In **Configure → Streams → Formatter**, open **Community**, search for `toad
 ```text
 Example Show (2026)
 2160p · S02E03 · Web T1
-WEB-DL · DV P7 · HDR10+ · HEVC
+WEB-DL · DV P7 L6 · HDR10+ · HEVC
 JA TrueHD 7.1 / EN TrueHD 5.1
 EN Subs + Forced
 20 GiB · 25 Mbps
@@ -43,7 +43,7 @@ GROUP · Prime Video
 
 ## Reading a release
 
-- **Video** shows the Dolby Vision profile when available, otherwise just `DV`. Rankings like `Web T1` come from your AIOStreams rules.
+- **Video** distinguishes `DV P8.1` from `DV P8.4` and adds the level when available, as in `DV P8.1 L6`. With less metadata you’ll see just the profile or `DV`. Rankings like `Web T1` come from your AIOStreams rules.
 - **Audio** shows up to one original track and one English track, preferring defaults and skipping commentary and audio descriptions. 🌐 or `(JA / EN)` indicates language hints when track details are missing.
 - **Subtitles** follow your language preferences, with Forced and SDH/CC labels per language. English subtitles appear only for known non-English originals. A missing row can mean no tracks matched.
 - **Size** shows file and folder totals when they differ. Usenet ages switch from days to years at 365 days and top out at `10y+`.
@@ -55,7 +55,7 @@ GROUP · Prime Video
 
 The description field is available separately for [emoji](description.txt) and [emoji-free](description-emoji-free.txt). Import the JSON to set both the name and description.
 
-Run the checks with the AIOStreams v2.39.0 formatter engine. They cover rendering, template validation, matching paste files, and a 16 KiB size budget per JSON file for Community installs.
+Run the checks with the AIOStreams formatter engine from `95adda4` or later. They cover rendering, template validation, matching paste files, and a 16 KiB size budget per JSON file for Community installs.
 
 ```sh
 npx --yes tsx@4.23.15 tests/formatter.ts /path/to/AIOStreams/packages/core/src/formatters/engine/index.ts

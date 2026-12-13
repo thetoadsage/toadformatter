@@ -87,6 +87,36 @@ const cases: { label: string; fields: Card; line: Expected }[] = [
   },
   { label: '2160p spacing', fields: { stream: { resolution: '2160p' } }, line: ['🔥 2160p', '2160p'] },
   {
+    label: 'Dolby Vision DV P8.1 L6',
+    fields: { stream: { dvProfile: 8, dvCompatibilityId: 1, dvLevel: 6 } },
+    line: ['📺 DV P8.1 L6', 'DV P8.1 L6'],
+  },
+  {
+    label: 'Dolby Vision DV P8.4',
+    fields: { stream: { dvProfile: 8, dvCompatibilityId: 4 } },
+    line: ['📺 DV P8.4', 'DV P8.4'],
+  },
+  {
+    label: 'Dolby Vision DV P7 L6',
+    fields: { stream: { dvProfile: 7, dvCompatibilityId: 6, dvLevel: 6 } },
+    line: ['📺 DV P7 L6', 'DV P7 L6'],
+  },
+  {
+    label: 'Dolby Vision DV P8 L6',
+    fields: { stream: { dvProfile: 8, dvCompatibilityId: null, dvLevel: 6 } },
+    line: ['📺 DV P8 L6', 'DV P8 L6'],
+  },
+  {
+    label: 'Dolby Vision DV P8',
+    fields: { stream: { dvProfile: 8, dvCompatibilityId: 0, dvLevel: 0 } },
+    line: ['📺 DV P8', 'DV P8'],
+  },
+  {
+    label: 'Dolby Vision DV',
+    fields: { stream: { visualTags: ['DV'], dvLevel: 6, dvCompatibilityId: 1 } },
+    line: ['📺 DV', 'DV'],
+  },
+  {
     label: 'redundant visual tags',
     fields: { stream: { visualTags: ['DV', 'HDR', 'HDR10', '10bit'], dvProfile: 7 } },
     line: ['📺 DV P7 · HDR10', 'DV P7 · HDR10'],
